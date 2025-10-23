@@ -1,26 +1,46 @@
-import { useState } from 'react';
+import React, { useState, useEffect } from "react";
 
-export default function AuthorForm({ onAdd }) {
-  const [name, setName] = useState('');
+export default function AuthorForm({ editAuthor, fetchAuthors, setEditAuthor }) {
+  const [name, setName] = useState("");
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    if (editAuthor) setName(editAuthor.name);
+  }, [editAuthor]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (name.trim()) {
-      onAdd({ id: Date.now(), name });
-      setName('');
+    try {
+      if (editAuthor) {
+        await fetch(`/api/authors/${editAuthor.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        setEditAuthor(null);
+      } else {
+        await fetch("/api/authors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+      }
+      setName("");
+      fetchAuthors();
+    } catch (err) {
+      console.error(err);
     }
   };
 
   return (
     <form onSubmit={handleSubmit}>
-      <h3>Tambah Author</h3>
       <input
         type="text"
         value={name}
-        onChange={(e) => setName(e.target.value)}
         placeholder="Nama Author"
+        onChange={(e) => setName(e.target.value)}
+        required
       />
-      <button type="submit">Tambah</button>
+      <button type="submit">{editAuthor ? "Update" : "Tambah"}</button>
     </form>
   );
 }
